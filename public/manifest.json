@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Word Radar",
+  "version": "0.1.0",
+  "description": "Highlights and lists every occurrence of a word.",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "word-radar@rjc",
+      "strict_min_version": "109.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
+  "content_scripts": [{ "matches": ["<all_urls>"], "js": ["content.js"] }]
+}
