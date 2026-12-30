@@ -4,6 +4,7 @@ import { join, posix } from "node:path";
 
 const distDir = "dist";
 const outDir = "web-ext-artifacts";
+const EXCLUDED = new Set(["node_modules", "dist", "web-ext-artifacts", ".git"]);
 
 const crcTable = new Uint32Array(256);
 for (let i = 0; i < 256; i++) {
@@ -18,13 +19,14 @@ function crc32(buf) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-function collectFiles(dir, prefix = "") {
+function collectFiles(dir, prefix = "", exclude = false) {
   const entries = [];
   for (const name of readdirSync(dir)) {
+    if (exclude && EXCLUDED.has(name)) continue;
     const full = join(dir, name);
     const rel = prefix ? posix.join(prefix, name) : name;
     if (statSync(full).isDirectory()) {
-      entries.push(...collectFiles(full, rel));
+      entries.push(...collectFiles(full, rel, exclude));
     } else {
       entries.push({ path: rel, data: readFileSync(full) });
     }
@@ -85,12 +87,13 @@ function buildZip(files) {
 }
 
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-const files = collectFiles(distDir);
-if (!files.some((f) => f.path === "manifest.json")) {
+const isSource = process.argv.includes("--source");
+const files = isSource ? collectFiles(".", "", true) : collectFiles(distDir);
+if (!isSource && !files.some((f) => f.path === "manifest.json")) {
   throw new Error("dist/manifest.json not found. Run npm run build first.");
 }
 
 mkdirSync(outDir, { recursive: true });
-const outFile = join(outDir, `${pkg.name}-${pkg.version}.xpi`);
+const outFile = join(outDir, isSource ? `${pkg.name}-${pkg.version}-source.zip` : `${pkg.name}-${pkg.version}.xpi`);
 writeFileSync(outFile, buildZip(files));
 console.log(`Packaged ${outFile} (${files.length} files)`);
